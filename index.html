@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>우리집 데일리 체크 & 학원 일정 대시보드</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #191f28;
+      --sub: #6b7684;
+      --border: #e5e8eb;
+      --luna: #7c5dfa;
+      --luna-light: #f1edff;
+      --jake: #0084ff;
+      --jake-light: #e8f3ff;
+      --school: #059669;
+      --school-bg: #ecfdf5;
+      --academy: #d97706;
+      --academy-bg: #fffbeb;
+      --danger: #f04452;
+      --success: #00c471;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* 상단 헤더: 날짜/시간 + 날씨 */
+    .top-header {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      margin-bottom: 12px;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .date-text {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .time-text {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-box {
+      text-align: right;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 10px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+    }
+
+    .weather-main {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .weather-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* 비 예보 우산 애니메이션 배너 */
+    .umbrella-banner {
+      display: none;
+      margin-top: 14px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-radius: 14px;
+      padding: 12px 16px;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+      animation: bannerPulse 2.2s infinite ease-in-out;
+    }
+
+    .umbrella-banner.active {
+      display: flex;
+    }
+
+    .umbrella-icon {
+      font-size: 30px;
+      display: inline-block;
+      animation: umbrellaSwing 1.2s infinite ease-in-out;
+      transform-origin: top center;
+    }
+
+    .umbrella-text {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+
+    .umbrella-text span {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #e0f2fe;
+    }
+
+    @keyframes umbrellaSwing {
+      0%, 100% { transform: rotate(-14deg) scale(1); }
+      50% { transform: rotate(14deg) scale(1.1); }
+    }
+
+    @keyframes bannerPulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    /* 테스트 컨트롤 바 */
+    .test-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-test {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s;
+    }
+
+    .btn-test:active {
+      transform: scale(0.97);
+    }
+
+    .btn-vibe {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .btn-rain {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    /* 자녀 전환 탭 */
+    .profile-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active[data-kid="luna"] {
+      border-color: var(--luna);
+      background: var(--luna-light);
+    }
+
+    .tab-btn.active[data-kid="jake"] {
+      border-color: var(--jake);
+      background: var(--jake-light);
+    }
+
+    .kid-name {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kid-grade {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .progress-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    /* 공통 섹션 카드 */
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-add {
+      background: var(--text);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-add.academy-btn {
+      background: #2563eb;
+    }
+
+    /* 오늘의 학교·학원 일정 타임라인 */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      gap: 10px;
+    }
+
+    .schedule-item.school {
+      border-left: 5px solid var(--school);
+      background: #f9fefb;
+    }
+
+    .schedule-item.academy {
+      border-left: 5px solid var(--academy);
+      background: #fffdf7;
+    }
+
+    .schedule-item.ongoing {
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
+    .schedule-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .schedule-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-type {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .badge-school {
+      background: var(--school-bg);
+      color: var(--school);
+    }
+
+    .badge-academy {
+      background: var(--academy-bg);
+      color: var(--academy);
+    }
+
+    .badge-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .badge-status.done {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .schedule-name {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .schedule-time {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+
+    .schedule-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-pickup {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-pickup.checked {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 18px;
+      color: var(--sub);
+      font-size: 13px;
+      background: #f8fafc;
+      border-radius: 12px;
+    }
+
+    /* 오늘의 할 일 & 준비물 */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      transition: all 0.15s;
+    }
+
+    .task-item.checked {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .task-item.checked .checkbox {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .task-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .task-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .task-item.checked .task-name {
+      text-decoration: line-through;
+      color: var(--sub);
+    }
+
+    .task-meta {
+      font-size: 12px;
+      color: var(--sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 상단 진동 팝업 알림 */
+    .popup-toast {
+      position: fixed;
+      top: -150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 480px;
+      background: rgba(25, 31, 40, 0.96);
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .popup-toast.show {
+      top: 16px;
+      animation: shakePopup 0.45s ease-in-out;
+    }
+
+    @keyframes shakePopup {
+      0%, 100% { transform: translateX(-50%); }
+      20% { transform: translateX(calc(-50% - 6px)); }
+      40% { transform: translateX(calc(-50% + 6px)); }
+      60% { transform: translateX(calc(-50% - 4px)); }
+      80% { transform: translateX(calc(-50% + 4px)); }
+    }
+
+    .popup-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .popup-content {
+      flex: 1;
+    }
+
+    .popup-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .popup-body {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* 모달 공통 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 9000;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 24px 24px 0 0;
+      padding: 22px 20px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #fff;
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .day-selector {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-chip {
+      padding: 9px 0;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .day-chip.selected {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .quick-days {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    .check-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .modal-btns button {
+      flex: 1;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel { background: #f1f5f9; color: var(--text); }
+    .btn-save { background: var(--text); color: #fff; }
+    .btn-delete { background: #fee2e2; color: var(--danger); flex: 0.6 !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 진동/팝업 알림 토스트 -->
+  <div id="popupToast" class="popup-toast">
+    <div class="popup-badge">🔔</div>
+    <div class="popup-content">
+      <div id="popupTitle" class="popup-title">알림</div>
+      <div id="popupBody" class="popup-body">내용</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 최상단 날짜, 시간, 날씨 & 우산 애니메이션 -->
+    <div class="top-header">
+      <div class="header-row">
+        <div>
+          <div id="dateText" class="date-text"></div>
+          <div id="timeText" class="time-text"></div>
+        </div>
+        <div class="weather-box">
+          <div id="weatherMain" class="weather-main">☀️ 4°C</div>
+          <div id="weatherSub" class="weather-sub">수원 영통 · 강수 0%</div>
+        </div>
+      </div>
+
+      <!-- 비 예보 시 자동 노출되는 우산 애니메이션 -->
+      <div id="umbrellaBanner" class="umbrella-banner">
+        <div class="umbrella-icon">☂️</div>
+        <div class="umbrella-text">
+          오늘 비/눈 예보가 있어요! 우산 꼭 챙기세요!
+          <span id="rainDetailText">외출 전 가방에 접이식 우산을 넣었는지 확인하세요.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 알림 및 우산 배너 즉시 테스트 바 -->
+    <div class="test-bar">
+      <button class="btn-test btn-vibe" onclick="triggerAlertTest('📳 진동·팝업 알림 테스트', '스마트폰 진동 + 상단 팝업 + 워치 알림 연동 테스트입니다!')">
+        📳 진동·팝업 테스트
+      </button>
+      <button class="btn-test btn-rain" onclick="toggleUmbrellaDemo()">
+        ☔ 우산 배너 테스트
+      </button>
+    </div>
+
+    <!-- LUNA / JAKE 프로필 탭 -->
+    <div class="profile-tabs">
+      <button class="tab-btn active" data-kid="luna" onclick="selectKid('luna')">
+        <div class="kid-name">
+          <span>👧 LUNA</span>
+          <span id="lunaCount" class="progress-pill">0/5</span>
+        </div>
+        <div class="kid-grade">큰딸 · 초등학교 6학년</div>
+      </button>
+
+      <button class="tab-btn" data-kid="jake" onclick="selectKid('jake')">
+        <div class="kid-name">
+          <span>👦 JAKE</span>
+          <span id="jakeCount" class="progress-pill">0/5</span>
+        </div>
+        <div class="kid-grade">아들 · 초등학교 2학년</div>
+      </button>
+    </div>
+
+    <!-- 1. 오늘의 학교·학원 일정 섹션 -->
+    <div class="card">
+      <div class="card-header">
+        <div id="scheduleTitle" class="card-title">🏫 LUNA의 오늘 학교·학원 일정</div>
+        <button class="btn-add academy-btn" onclick="openScheduleModal()">+ 일정 등록</button>
+      </div>
+      <div id="scheduleList" class="schedule-list"></div>
+    </div>
+
+    <!-- 2. 오늘의 할 일 & 준비물 체크 섹션 -->
+    <div class="card">
+      <div class="card-header">
+        <div id="listTitle" class="card-title">🎒 LUNA의 오늘 준비물 & 할 일</div>
+        <button class="btn-add" onclick="openModal()">+ 항목 추가</button>
+      </div>
+      <div id="taskList" class="task-list"></div>
+    </div>
+  </div>
+
+  <!-- 학원/학교 정기 일정 등록·편집 팝업 모달 -->
+  <div id="scheduleModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div id="schedModalHeading" class="modal-title">📅 정기 학원/학교 일정 등록</div>
+      <input type="hidden" id="editSchedId" />
+
+      <div class="form-group">
+        <label class="form-label">구분</label>
+        <select id="schedType" class="form-select">
+          <option value="academy">📚 학원 / 방과후 활동</option>
+          <option value="school">🏫 학교 등·하교</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">일정 이름</label>
+        <input type="text" id="schedTitle" class="form-input" placeholder="예: 포워드영어, 세영학원(수학), 캡틴FC축구" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">시간 설정 (시작 ~ 종료/하교)</label>
+        <div class="time-row">
+          <input type="time" id="schedStart" class="form-input" value="15:00" />
+          <input type="time" id="schedEnd" class="form-input" value="18:00" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">반복 요일 (매주 반복)</label>
+        <div class="quick-days">
+          <button type="button" class="quick-chip" onclick="setSchedQuickDays([1,2,3,4,5])">월~금</button>
+          <button type="button" class="quick-chip" onclick="setSchedQuickDays([1,3,5])">월·수·금</button>
+          <button type="button" class="quick-chip" onclick="setSchedQuickDays([1,3])">월·수</button>
+          <button type="button" class="quick-chip" onclick="setSchedQuickDays([2,4])">화·목</button>
+          <button type="button" class="quick-chip" onclick="setSchedQuickDays([2,4,5])">화·목·금</button>
+        </div>
+        <div class="day-selector" id="schedDaySelector">
+          <button type="button" class="day-chip sched-day" data-day="1">월</button>
+          <button type="button" class="day-chip sched-day" data-day="2">화</button>
+          <button type="button" class="day-chip sched-day" data-day="3">수</button>
+          <button type="button" class="day-chip sched-day" data-day="4">목</button>
+          <button type="button" class="day-chip sched-day" data-day="5">금</button>
+          <button type="button" class="day-chip sched-day" data-day="6">토</button>
+          <button type="button" class="day-chip sched-day" data-day="0">일</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">자동 알림 설정</label>
+        <label class="check-option">
+          <input type="checkbox" id="schedAlertBefore" checked /> 시작 15분 전 출발 알림 (진동·팝업)
+        </label>
+        <label class="check-option">
+          <input type="checkbox" id="schedAlertEnd" checked /> 종료 시각 하원·하교 알림
+        </label>
+      </div>
+
+      <div class="modal-btns">
+        <button type="button" id="btnSchedDelete" class="btn-delete" onclick="deleteSchedule()">삭제</button>
+        <button type="button" class="btn-cancel" onclick="closeScheduleModal()">취소</button>
+        <button type="button" class="btn-save" onclick="saveSchedule()">일정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 준비물 추가/편집 모달 -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div id="modalHeading" class="modal-title">할 일 / 준비물 편집</div>
+      <input type="hidden" id="editTaskId" />
+
+      <div class="form-group">
+        <label class="form-label">항목 이름</label>
+        <input type="text" id="editTitle" class="form-input" placeholder="예: 영어책, 물통, 학원 숙제" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">알림 예정 시각</label>
+        <input type="time" id="editTime" class="form-input" value="08:10" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">반복 요일 (선택한 요일마다 자동 생성)</label>
+        <div class="day-selector" id="daySelector">
+          <button type="button" class="day-chip task-day" data-day="1">월</button>
+          <button type="button" class="day-chip task-day" data-day="2">화</button>
+          <button type="button" class="day-chip task-day" data-day="3">수</button>
+          <button type="button" class="day-chip task-day" data-day="4">목</button>
+          <button type="button" class="day-chip task-day" data-day="5">금</button>
+          <button type="button" class="day-chip task-day" data-day="6">토</button>
+          <button type="button" class="day-chip task-day" data-day="0">일</button>
+        </div>
+      </div>
+
+      <div class="modal-btns">
+        <button type="button" id="btnDelete" class="btn-delete" onclick="deleteTask()">삭제</button>
+        <button type="button" class="btn-cancel" onclick="closeModal()">취소</button>
+        <button type="button" class="btn-save" onclick="saveTask()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    let currentKid = "luna";
+    let demoRainForced = false;
+    let lastCheckedMinute = "";
+
+    const DEFAULT_SCHEDULES = {
+      luna: [
+        { id: "ls_mon_thu", type: "school", title: "초등학교 등·하교", start: "09:00", end: "15:00", days: [1, 2, 4, 5], alertBefore: true, alertEnd: true },
+        { id: "ls_wed", type: "school", title: "초등학교 등·하교 (수요단축)", start: "09:00", end: "13:00", days: [3], alertBefore: true, alertEnd: true },
+        { id: "la_eng", type: "academy", title: "포워드영어", start: "15:00", end: "19:00", days: [1, 3], alertBefore: true, alertEnd: true },
+        { id: "la_math", type: "academy", title: "세영학원 (수학)", start: "15:30", end: "18:00", days: [2, 4, 5], alertBefore: true, alertEnd: true }
+      ],
+      jake: [
+        { id: "js_daily", type: "school", title: "초등학교 등·하교", start: "09:00", end: "14:00", days: [1, 2, 3, 4, 5], alertBefore: true, alertEnd: true },
+        { id: "ja_fc", type: "academy", title: "캡틴FC 축구 ⚽", start: "15:00", end: "18:00", days: [1, 3, 5], alertBefore: true, alertEnd: true },
+        { id: "ja_read", type: "academy", title: "리딩오션", start: "14:00", end: "15:00", days: [2, 4], alertBefore: true, alertEnd: true },
+        { id: "ja_eng", type: "academy", title: "포워드영어", start: "15:00", end: "17:00", days: [2, 4], alertBefore: true, alertEnd: true }
+      ]
+    };
+
+    const DEFAULT_TASKS = {
+      luna: [
+        { id: "l1", title: "💧 물통 챙기기", time: "08:05", days: [1, 2, 3, 4, 5] },
+        { id: "l2", title: "📱 핸드폰 챙기기", time: "08:10", days: [0, 1, 2, 3, 4, 5, 6] },
+        { id: "l3", title: "⌚ 갤럭시 워치 착용", time: "08:10", days: [0, 1, 2, 3, 4, 5, 6] },
+        { id: "l4", title: "📘 숙제 1 (포워드영어 교재/숙제)", time: "14:40", days: [1, 3] },
+        { id: "l5", title: "📙 숙제 2 (세영학원 수학 숙제)", time: "15:10", days: [2, 4, 5] }
+      ],
+      jake: [
+        { id: "j1", title: "💧 물통 챙기기", time: "08:05", days: [1, 2, 3, 4, 5] },
+        { id: "j2", title: "📱 핸드폰 챙기기", time: "08:10", days: [0, 1, 2, 3, 4, 5, 6] },
+        { id: "j3", title: "⌚ 워치 착용 및 충전확인", time: "08:10", days: [0, 1, 2, 3, 4, 5, 6] },
+        { id: "j4", title: "✏️ 숙제 1 (학교 알림장·숙제)", time: "13:50", days: [1, 2, 3, 4, 5] },
+        { id: "j5", title: "⚽ 숙제 2 / 축구 준비물·영어책", time: "14:40", days: [1, 2, 3, 4, 5] }
+      ]
+    };
+
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadSchedules() {
+      const saved = localStorage.getItem("family_schedules_v1");
+      if (saved) return JSON.parse(saved);
+      localStorage.setItem("family_schedules_v1", JSON.stringify(DEFAULT_SCHEDULES));
+      return JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+    }
+
+    function saveSchedulesData(data) {
+      localStorage.setItem("family_schedules_v1", JSON.stringify(data));
+    }
+
+    function loadTasks() {
+      const saved = localStorage.getItem("family_tasks_v2");
+      if (saved) return JSON.parse(saved);
+      localStorage.setItem("family_tasks_v2", JSON.stringify(DEFAULT_TASKS));
+      return JSON.parse(JSON.stringify(DEFAULT_TASKS));
+    }
+
+    function saveTasksData(data) {
+      localStorage.setItem("family_tasks_v2", JSON.stringify(data));
+    }
+
+    function loadChecks() {
+      const key = "family_checks_" + getTodayKey();
+      const saved = localStorage.getItem(key);
+      return saved ? JSON.parse(saved) : {};
+    }
+
+    function saveChecks(checks) {
+      const key = "family_checks_" + getTodayKey();
+      localStorage.setItem(key, JSON.stringify(checks));
+    }
+
+    function subtractMinutes(hm, mins) {
+      const [h, m] = hm.split(":").map(Number);
+      let total = h * 60 + m - mins;
+      if (total < 0) total += 1440;
+      const nh = String(Math.floor(total / 60)).padStart(2, "0");
+      const nm = String(total % 60).padStart(2, "0");
+      return `${nh}:${nm}`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const dayStr = DAY_NAMES[now.getDay()];
+
+      document.getElementById("dateText").textContent = `${y}년 ${m}월 ${d}일 (${dayStr}요일)`;
+
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      document.getElementById("timeText").textContent = `${hh}:${mm}:${ss}`;
+
+      const currentHM = `${hh}:${mm}`;
+      if (ss === "00" && lastCheckedMinute !== currentHM) {
+        lastCheckedMinute = currentHM;
+        checkScheduledAlerts(currentHM, now.getDay());
+        renderSchedules();
+      }
+    }
+
+    function checkScheduledAlerts(currentHM, todayDay) {
+      const tasks = loadTasks();
+      const schedules = loadSchedules();
+      const checks = loadChecks();
+
+      ["luna", "jake"].forEach(kid => {
+        const kidLabel = kid === "luna" ? "LUNA" : "JAKE";
+        tasks[kid].forEach(t => {
+          if (t.days.includes(todayDay) && t.time === currentHM && !checks[t.id]) {
+            triggerAlertTest(`🎒 ${kidLabel} 준비물 (${currentHM})`, `아직 미체크: ${t.title}`);
+          }
+        });
+        schedules[kid].forEach(s => {
+          if (!s.days.includes(todayDay)) return;
+          if (s.alertBefore && subtractMinutes(s.start, 15) === currentHM) {
+            triggerAlertTest(`⏰ ${kidLabel} 출발 15분 전`, `${s.start} ${s.title} 시작 전 준비하세요!`);
+          }
+          if (s.alertEnd && s.end === currentHM) {
+            triggerAlertTest(`🏠 ${kidLabel} 하원/하교 시간`, `${s.title} (${s.end}) 종료! 하원 체크해 주세요.`);
+          }
+        });
+      });
+    }
+
+    async function fetchWeather() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=37.255&longitude=127.056&current=temperature_2m,weather_code&daily=precipitation_probability_max,weather_code&timezone=Asia%2FSeoul";
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const temp = Math.round(data.current.temperature_2m);
+        const code = data.current.weather_code;
+        const rainProb = data.daily.precipitation_probability_max[0] || 0;
+        const dailyCode = data.daily.weather_code[0];
+
+        document.getElementById("weatherMain").textContent = `${getWeatherEmoji(code)} ${temp}°C`;
+        document.getElementById("weatherSub").textContent = `수원 영통 · 강수확률 ${rainProb}%`;
+
+        const hasRain = rainProb >= 40 || (dailyCode >= 51 && dailyCode <= 99) || (code >= 51 && code <= 99);
+        updateUmbrellaBanner(hasRain, rainProb);
+      } catch (e) {
+        document.getElementById("weatherSub").textContent = "날씨 정보 연결 대기";
+      }
+    }
+
+    function getWeatherEmoji(code) {
+      if (code === 0) return "☀️";
+      if (code <= 3) return "⛅";
+      if (code <= 48) return "🌫️";
+      if (code <= 67) return "🌧️";
+      if (code <= 77) return "❄️";
+      if (code <= 82) return "🌦️";
+      return "⛈️";
+    }
+
+    function updateUmbrellaBanner(show, prob = 80) {
+      const banner = document.getElementById("umbrellaBanner");
+      if (show || demoRainForced) {
+        banner.classList.add("active");
+        document.getElementById("rainDetailText").textContent =
+          `오늘 최대 강수확률 ${prob}% 예보! 등교·학원 갈 때 우산을 꼭 챙기세요.`;
+      } else {
+        banner.classList.remove("active");
+      }
+    }
+
+    function toggleUmbrellaDemo() {
+      demoRainForced = !demoRainForced;
+      updateUmbrellaBanner(demoRainForced, 85);
+      if (demoRainForced) {
+        triggerAlertTest("☔ 비 예보 우산 알림", "오늘 비 예보가 있습니다! 우산 챙기는 것 잊지 마세요.");
+      }
+    }
+
+    function triggerAlertTest(title, message) {
+      if ("vibrate" in navigator) {
+        navigator.vibrate([300, 120, 300, 120, 400]);
+      }
+      playBeep();
+
+      const toast = document.getElementById("popupToast");
+      document.getElementById("popupTitle").textContent = title;
+      document.getElementById("popupBody").textContent = message;
+      toast.classList.remove("show");
+      void toast.offsetWidth;
+      toast.classList.add("show");
+
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 4500);
+
+      if ("Notification" in window) {
+        if (Notification.permission === "granted") {
+          new Notification(title, { body: message });
+        } else if (Notification.permission !== "denied") {
+          Notification.requestPermission().then(perm => {
+            if (perm === "granted") new Notification(title, { body: message });
+          });
+        }
+      }
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    function selectKid(kid) {
+      currentKid = kid;
+      const upper = kid.toUpperCase();
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.kid === kid);
+      });
+      document.getElementById("scheduleTitle").textContent = `🏫 ${upper}의 오늘 학교·학원 일정`;
+      document.getElementById("listTitle").textContent = `🎒 ${upper}의 오늘 준비물 & 할 일`;
+      renderSchedules();
+      renderTasks();
+    }
+
+    function formatDaysLabel(days) {
+      if (days.length === 7) return "매일";
+      if (days.length === 5 && [1,2,3,4,5].every(d => days.includes(d))) return "월~금";
+      return days.map(d => DAY_NAMES[d]).join("·");
+    }
+
+    function getNowMinutes() {
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+
+    function toMinutes(hm) {
+      const [h, m] = hm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function renderSchedules() {
+      const schedulesData = loadSchedules();
+      const checks = loadChecks();
+      const todayDay = new Date().getDay();
+      const nowMins = getNowMinutes();
+
+      const listEl = document.getElementById("scheduleList");
+      listEl.innerHTML = "";
+
+      const todayScheds = schedulesData[currentKid]
+        .filter(s => s.days.includes(todayDay))
+        .sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+
+      if (todayScheds.length === 0) {
+        listEl.innerHTML = `<div class="empty-box">오늘 등록된 학교·학원 일정이 없습니다. 우측 상단 <b>+ 일정 등록</b>으로 추가해 보세요.</div>`;
+        return;
+      }
+
+      todayScheds.forEach(s => {
+        const startM = toMinutes(s.start);
+        const endM = toMinutes(s.end);
+        const isOngoing = nowMins >= startM && nowMins < endM;
+        const isDone = nowMins >= endM;
+        const pickupKey = "pickup_" + s.id;
+        const isPickedUp = !!checks[pickupKey];
+
+        const statusBadge = isOngoing
+          ? `<span class="badge-status">진행 중</span>`
+          : isDone
+            ? `<span class="badge-status done">종료</span>`
+            : `<span class="badge-status">예정</span>`;
+
+        const item = document.createElement("div");
+        item.className = `schedule-item ${s.type} ${isOngoing ? "ongoing" : ""}`;
+        item.innerHTML = `
+          <div class="schedule-left">
+            <div class="schedule-top">
+              <span class="badge-type ${s.type === "school" ? "badge-school" : "badge-academy"}">
+                ${s.type === "school" ? "학교" : "학원"}
+              </span>
+              <span class="schedule-name">${s.title}</span>
+              ${statusBadge}
+            </div>
+            <div class="schedule-time">
+              🕒 ${s.start} ~ ${s.end} (${s.type === "school" ? "하교" : "하원"} ${s.end}) · 🔁 ${formatDaysLabel(s.days)}
+            </div>
+          </div>
+          <div class="schedule-actions">
+            <button class="btn-pickup ${isPickedUp ? "checked" : ""}" onclick="togglePickup('${s.id}', '${s.title}')">
+              ${isPickedUp ? "✓ 하원완료" : "하원체크"}
+            </button>
+            <button class="icon-btn" title="알림 테스트" onclick="triggerAlertTest('${currentKid.toUpperCase()} 일정 알림', '${s.title} (${s.start}~${s.end}) 알림입니다!')">🔔</button>
+            <button class="icon-btn" title="일정 편집" onclick="openScheduleModal('${s.id}')">✏️</button>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function togglePickup(schedId, title) {
+      const checks = loadChecks();
+      const key = "pickup_" + schedId;
+      checks[key] = !checks[key];
+      saveChecks(checks);
+      renderSchedules();
+
+      if (checks[key]) {
+        triggerAlertTest(
+          `🏠 ${currentKid.toUpperCase()} 하원/하교 완료`,
+          `${title} 일정을 마치고 하원 체크를 완료했습니다!`
+        );
+      }
+    }
+
+    function renderTasks() {
+      const tasksData = loadTasks();
+      const checks = loadChecks();
+      const todayDay = new Date().getDay();
+
+      ["luna", "jake"].forEach(kid => {
+        const todayList = tasksData[kid].filter(t => t.days.includes(todayDay));
+        const doneCount = todayList.filter(t => checks[t.id]).length;
+        document.getElementById(`${kid}Count`).textContent = `${doneCount}/${todayList.length}`;
+      });
+
+      const listEl = document.getElementById("taskList");
+      listEl.innerHTML = "";
+
+      tasksData[currentKid].forEach(task => {
+        if (!task.days.includes(todayDay)) return;
+
+        const isChecked = !!checks[task.id];
+        const item = document.createElement("div");
+        item.className = `task-item ${isChecked ? "checked" : ""}`;
+        item.innerHTML = `
+          <div class="task-left" onclick="toggleCheck('${task.id}')">
+            <div class="checkbox">${isChecked ? "✓" : ""}</div>
+            <div class="task-info">
+              <div class="task-name">${task.title}</div>
+              <div class="task-meta">
+                <span>⏰ ${task.time}</span>
+                <span>·</span>
+                <span>🔁 ${formatDaysLabel(task.days)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn" title="알림 테스트" onclick="triggerAlertTest('${currentKid.toUpperCase()} 준비물 알림', '${task.title} 챙길 시간입니다!')">🔔</button>
+            <button class="icon-btn" title="편집" onclick="openModal('${task.id}')">✏️</button>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function toggleCheck(taskId) {
+      const checks = loadChecks();
+      checks[taskId] = !checks[taskId];
+      saveChecks(checks);
+      if (checks[taskId] && "vibrate" in navigator) {
+        navigator.vibrate(60);
+      }
+      renderTasks();
+    }
+
+    document.querySelectorAll(".sched-day").forEach(chip => {
+      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+    });
+
+    function setSchedQuickDays(daysArr) {
+      document.querySelectorAll(".sched-day").forEach(c => {
+        c.classList.toggle("selected", daysArr.includes(Number(c.dataset.day)));
+      });
+    }
+
+    function openScheduleModal(schedId = null) {
+      const modal = document.getElementById("scheduleModal");
+      const schedulesData = loadSchedules();
+      const delBtn = document.getElementById("btnSchedDelete");
+
+      document.querySelectorAll(".sched-day").forEach(c => c.classList.remove("selected"));
+
+      if (schedId) {
+        const target = schedulesData[currentKid].find(s => s.id === schedId);
+        document.getElementById("schedModalHeading").textContent = "📅 정기 일정 수정";
+        document.getElementById("editSchedId").value = target.id;
+        document.getElementById("schedType").value = target.type;
+        document.getElementById("schedTitle").value = target.title;
+        document.getElementById("schedStart").value = target.start;
+        document.getElementById("schedEnd").value = target.end;
+        document.getElementById("schedAlertBefore").checked = !!target.alertBefore;
+        document.getElementById("schedAlertEnd").checked = !!target.alertEnd;
+        target.days.forEach(d => {
+          const chip = document.querySelector(`.sched-day[data-day="${d}"]`);
+          if (chip) chip.classList.add("selected");
+        });
+        delBtn.style.display = "block";
+      } else {
+        document.getElementById("schedModalHeading").textContent = `📅 ${currentKid.toUpperCase()} 정기 학원/학교 일정 등록`;
+        document.getElementById("editSchedId").value = "";
+        document.getElementById("schedType").value = "academy";
+        document.getElementById("schedTitle").value = "";
+        document.getElementById("schedStart").value = "15:00";
+        document.getElementById("schedEnd").value = "17:00";
+        document.getElementById("schedAlertBefore").checked = true;
+        document.getElementById("schedAlertEnd").checked = true;
+        setSchedQuickDays([1, 3, 5]);
+        delBtn.style.display = "none";
+      }
+      modal.classList.add("open");
+    }
+
+    function closeScheduleModal() {
+      document.getElementById("scheduleModal").classList.remove("open");
+    }
+
+    function saveSchedule() {
+      const id = document.getElementById("editSchedId").value;
+      const type = document.getElementById("schedType").value;
+      const title = document.getElementById("schedTitle").value.trim();
+      const start = document.getElementById("schedStart").value || "15:00";
+      const end = document.getElementById("schedEnd").value || "17:00";
+      const alertBefore = document.getElementById("schedAlertBefore").checked;
+      const alertEnd = document.getElementById("schedAlertEnd").checked;
+      const days = Array.from(document.querySelectorAll(".sched-day.selected"))
+                        .map(c => Number(c.dataset.day));
+
+      if (!title) {
+        triggerAlertTest("⚠️ 입력 확인", "학원 또는 학교 일정 이름을 입력해 주세요.");
+        return;
+      }
+      if (days.length === 0) {
+        triggerAlertTest("⚠️ 요일 선택", "반복할 요일을 최소 1개 이상 선택해 주세요.");
+        return;
+      }
+
+      const schedulesData = loadSchedules();
+      if (id) {
+        const idx = schedulesData[currentKid].findIndex(s => s.id === id);
+        if (idx > -1) {
+          schedulesData[currentKid][idx] = { id, type, title, start, end, days, alertBefore, alertEnd };
+        }
+      } else {
+        schedulesData[currentKid].push({
+          id: "s_" + Date.now(),
+          type,
+          title,
+          start,
+          end,
+          days,
+          alertBefore,
+          alertEnd
+        });
+      }
+
+      saveSchedulesData(schedulesData);
+      closeScheduleModal();
+      renderSchedules();
+      triggerAlertTest("✅ 일정 저장 완료", `${title} 정기 일정이 등록되었습니다.`);
+    }
+
+    function deleteSchedule() {
+      const id = document.getElementById("editSchedId").value;
+      if (!id) return;
+      const schedulesData = loadSchedules();
+      schedulesData[currentKid] = schedulesData[currentKid].filter(s => s.id !== id);
+      saveSchedulesData(schedulesData);
+      closeScheduleModal();
+      renderSchedules();
+    }
+
+    document.querySelectorAll(".task-day").forEach(chip => {
+      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+    });
+
+    function openModal(taskId = null) {
+      const modal = document.getElementById("editModal");
+      const tasksData = loadTasks();
+      const delBtn = document.getElementById("btnDelete");
+
+      document.querySelectorAll(".task-day").forEach(c => c.classList.remove("selected"));
+
+      if (taskId) {
+        const target = tasksData[currentKid].find(t => t.id === taskId);
+        document.getElementById("modalHeading").textContent = "할 일 / 준비물 수정";
+        document.getElementById("editTaskId").value = target.id;
+        document.getElementById("editTitle").value = target.title;
+        document.getElementById("editTime").value = target.time;
+        target.days.forEach(d => {
+          const chip = document.querySelector(`.task-day[data-day="${d}"]`);
+          if (chip) chip.classList.add("selected");
+        });
+        delBtn.style.display = "block";
+      } else {
+        document.getElementById("modalHeading").textContent = "새 할 일 / 준비물 추가";
+        document.getElementById("editTaskId").value = "";
+        document.getElementById("editTitle").value = "";
+        document.getElementById("editTime").value = "08:10";
+        [1, 2, 3, 4, 5].forEach(d => {
+          document.querySelector(`.task-day[data-day="${d}"]`).classList.add("selected");
+        });
+        delBtn.style.display = "none";
+      }
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("editModal").classList.remove("open");
+    }
+
+    function saveTask() {
+      const id = document.getElementById("editTaskId").value;
+      const title = document.getElementById("editTitle").value.trim();
+      const time = document.getElementById("editTime").value || "08:10";
+      const days = Array.from(document.querySelectorAll(".task-day.selected"))
+                        .map(c => Number(c.dataset.day));
+
+      if (!title) {
+        triggerAlertTest("⚠️ 입력 확인", "항목 이름을 입력해 주세요.");
+        return;
+      }
+      if (days.length === 0) {
+        triggerAlertTest("⚠️ 요일 선택", "최소 1개 이상의 요일을 선택해 주세요.");
+        return;
+      }
+
+      const tasksData = loadTasks();
+      if (id) {
+        const idx = tasksData[currentKid].findIndex(t => t.id === id);
+        if (idx > -1) tasksData[currentKid][idx] = { id, title, time, days };
+      } else {
+        tasksData[currentKid].push({
+          id: "t_" + Date.now(),
+          title,
+          time,
+          days
+        });
+      }
+
+      saveTasksData(tasksData);
+      closeModal();
+      renderTasks();
+    }
+
+    function deleteTask() {
+      const id = document.getElementById("editTaskId").value;
+      if (!id) return;
+      const tasksData = loadTasks();
+      tasksData[currentKid] = tasksData[currentKid].filter(t => t.id !== id);
+      saveTasksData(tasksData);
+      closeModal();
+      renderTasks();
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+    fetchWeather();
+    renderSchedules();
+    renderTasks();
+  </script>
+</body>
+</html>
